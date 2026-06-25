@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>電凝法去除海水微塑膠之智能淨水裝置模擬</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    background: radial-gradient(ellipse at top, #0a1f38 0%, #040c18 100%);
+    color: #e6f1ff;
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* 頁頭樣式 */
+  header {
+    background: linear-gradient(90deg, rgba(0,180,255,0.12), rgba(0,220,180,0.12), rgba(0,180,255,0.12));
+    border-bottom: 2px solid #00b4ff;
+    padding: 18px 20px;
+    text-align: center;
+    box-shadow: 0 0 30px rgba(0,180,255,0.25);
+    position: relative;
+  }
+  header h1 {
+    font-size: clamp(1rem, 2.5vw, 1.8rem);
+    color: #ffffff;
+    letter-spacing: 3px;
+    text-shadow: 0 0 15px rgba(0,180,255,0.6);
+    font-weight: 600;
+  }
+  header .subtitle {
+    font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+    color: #9ddcff;
+    margin-top: 6px;
+    letter-spacing: 2px;
+    font-weight: 300;
+  }
+  .fullscreen-btn {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0,180,255,0.15);
+    border: 1px solid #00b4ff;
+    color: #9ddcff;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all 0.3s;
+  }
+  .fullscreen-btn:hover {
+    background: rgba(0,180,255,0.3);
+    color: #fff;
+    box-shadow: 0 0 10px rgba(0,180,255,0.4);
+  }
+
+  /* 核心三欄佈局 */
+  .main {
+    display: grid;
+    grid-template-columns: 260px 1fr 280px;
+    gap: 16px;
+    padding: 16px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1200px) {
+    .main {
+      grid-template-columns: 240px 1fr;
+      grid-template-areas: "control stage" "data data";
+    }
+    .main > div:nth-child(1) { grid-area: control; }
+    .main > div:nth-child(2) { grid-area: stage; }
+    .main > div:nth-child(3) { grid-area: data; }
+  }
+  @media (max-width: 768px) {
+    .main {
+      grid-template-columns: 1fr;
+      grid-template-areas: "control" "stage" "data";
+      padding: 10px;
+      gap: 12px;
+    }
+    .fullscreen-btn { display: none; }
+  }
+
+  /* 面板通用樣式 */
+  .panel {
+    background: rgba(10, 31, 56, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(0,180,255,0.35);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .panel h2 {
+    font-size: clamp(0.95rem, 2vw, 1.05rem);
+    color: #00d4aa;
+    margin-bottom: 14px;
+    border-bottom: 1px dashed rgba(0,180,255,0.3);
+    padding-bottom: 8px;
+    letter-spacing: 1.5px;
+    font-weight: 600;
+  }
+  .panel h3 {
+    font-size: 0.85rem;
+    color: #7fdcff;
+    margin: 12px 0 6px;
+    font-weight: 500;
+    padding-left: 8px;
+    border-left: 3px solid #00b4ff;
+  }
+
+  /* 按鈕樣式 */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 9px 10px;
+    margin: 5px 0;
+    background: linear-gradient(135deg, rgba(13,59,92,0.8), rgba(10,37,64,0.8));
+    color: #d6ecff;
+    border: 1px solid rgba(0,180,255,0.5);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-family: inherit;
+    transition: all 0.25s ease;
+    letter-spacing: 0.5px;
+    text-align: left;
+  }
+  .btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(0,180,255,0.2), rgba(0,220,180,0.2));
+    border-color: #00d4ff;
+    color: #ffffff;
+    box-shadow: 0 0 15px rgba(0,180,255,0.3);
+    transform: translateY(-1px);
+  }
+  .btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .btn.active {
+    background: linear-gradient(135deg, rgba(0,220,180,0.25), rgba(0,180,255,0.25));
+    border-color: #00d4ff;
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 0 12px rgba(0,220,180,0.3);
+  }
+  .btn-big {
+    padding: 12px;
+    font-size: 0.95rem;
+    background: linear-gradient(135deg, #ffb703, #fb8500);
+    color: #0a1f38;
+    border-color: #ffb703;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 2px;
+    margin: 10px 0;
+  }
+  .btn-big:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ffc733, #ff9500);
+    box-shadow: 0 0 20px rgba(255,183,3,0.5);
+    color: #040c18;
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, rgba(92,29,29,0.8), rgba(42,10,10,0.8));
+    border-color: rgba(255,107,107,0.6);
+    color: #ffb3b3;
+    text-align: center;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(255,107,107,0.2), rgba(255,59,59,0.2));
+    color: #ffdddd;
+    box-shadow: 0 0 15px rgba(255,107,107,0.3);
+  }
+
+  /* 畫布區域 */
+  .stage {
+    position: relative;
+    background: rgba(4, 12, 24, 0.7);
+    border: 1px solid rgba(0,180,255,0.3);
+    border-radius: 12px;
+    overflow: hidden;
+    width: 100%;
+    height: 540px;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.3);
+  }
+  @media (max-width: 1200px) { .stage { height: 480px; } }
+  @media (max-width: 768px) { .stage { height: 420px; } }
+
+  #beakerCanvas, #fishCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    transition: opacity 0.4s ease;
+  }
+  #beakerCanvas { opacity: 1; z-index: 1; }
+  #fishCanvas { opacity: 0; z-index: 0; pointer-events: none; }
+  .stage.fish-mode #beakerCanvas { opacity: 0; z-index: 0; pointer-events: none; }
+  .stage.fish-mode #fishCanvas { opacity: 1; z-index: 1; pointer-events: auto; }
+
+  .stage-label {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    background: rgba(0, 20, 40, 0.75);
+    border: 1px solid #00b4ff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    color: #7fdcff;
+    letter-spacing: 1px;
+    z-index: 10;
+    backdrop-filter: blur(4px);
+  }
+  .stage-status {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 20, 40, 0.8);
+    border: 1px solid #ffb703;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    color: #ffd766;
+    text-shadow: 0 0 6px rgba(255,183,3,0.5);
+    max-width: 90%;
+    text-align: center;
+    z-index: 10;
+    backdrop-filter: blur(4px);
+    font-weight: 500;
+  }
+
+  /* 數據面板樣式 */
+  .data-item {
+    background: rgba(0, 30, 60, 0.5);
+    border-left: 3px solid #00b4ff;
+    padding: 10px 12px;
+    margin: 8px 0;
+    border-radius: 6px;
+    transition: all 0.3s;
+  }
+  .data-label {
+    font-size: 0.72rem;
+    color: #9ddcff;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .data-value {
+    font-size: 1.4rem;
+    color: #ffffff;
+    font-weight: 700;
+    text-shadow: 0 0 10px rgba(0,180,255,0.5);
+    font-family: "Courier New", monospace;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 14px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 7px;
+    overflow: hidden;
+    margin-top: 6px;
+    border: 1px solid rgba(0,180,255,0.25);
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00b4ff, #00d4aa, #ffb703);
+    width: 0%;
+    transition: width 0.3s ease;
+    box-shadow: 0 0 12px rgba(0,212,170,0.5);
+    border-radius: 7px;
+  }
+  #chartCanvas {
+    width: 100%;
+    height: 100px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 6px;
+    margin-top: 8px;
+    display: block;
+    border: 1px solid rgba(0,180,255,0.2);
+  }
+
+  /* 原理區域 */
+  .principles {
+    max-width: 1600px;
+    margin: 20px auto;
+    padding: 0 16px 40px;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 0;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 10px 18px;
+    background: rgba(10,31,56,0.6);
+    border: 1px solid rgba(0,180,255,0.3);
+    border-radius: 10px 10px 0 0;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: #9ddcff;
+    transition: all 0.25s;
+    font-weight: 500;
+  }
+  .tab:hover {
+    background: rgba(0,180,255,0.15);
+    color: #fff;
+  }
+  .tab.active {
+    background: rgba(0,180,255,0.2);
+    color: #ffffff;
+    border-color: #00b4ff;
+    box-shadow: 0 -2px 15px rgba(0,180,255,0.25);
+    font-weight: 600;
+  }
+  .tab-content {
+    background: rgba(10,31,56,0.65);
+    border: 1px solid rgba(0,180,255,0.35);
+    border-radius: 0 12px 12px 12px;
+    padding: 22px 26px;
+    line-height: 1.8;
+    font-size: 0.9rem;
+    color: #d0e7ff;
+    display: none;
+    backdrop-filter: blur(8px);
+  }
+  .tab-content.active { display: block; }
+  .tab-content strong { color: #ffd766; font-weight: 600; }
+  .tab-content .formula {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 12px 16px;
+    border-left: 4px solid #00d4aa;
+    margin: 12px 0;
+    font-family: "Courier New", "Consolas", monospace;
+    color: #7fffd4;
+    line-height: 2;
+    border-radius: 0 6px 6px 0;
+  }
+  .tab-content ul { margin-left: 24px; margin-top: 8px; }
+  .tab-content li { margin: 6px 0; }
+
+  /* 數據表格 */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 0.9rem;
+  }
+  .data-table th {
+    background: rgba(0,180,255,0.2);
+    color: #ffffff;
+    padding: 10px 12px;
+    border: 1px solid rgba(0,180,255,0.4);
+    font-weight: 600;
+    text-align: center;
+  }
+  .data-table td {
+    padding: 8px 12px;
+    border: 1px solid rgba(0,180,255,0.25);
+    text-align: center;
+    color: #d0e7ff;
+  }
+  .data-table tr:nth-child(even) { background: rgba(0,180,255,0.05); }
+  .data-table tr:hover { background: rgba(0,180,255,0.1); }
+  .highlight-row { background: rgba(255,183,3,0.1) !important; }
+  .highlight-text { color: #ffd766 !important; font-weight: 600; }
+  .table-note {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: #9ddcff;
+    line-height: 1.6;
+  }
+
+  /* 創新亮點卡片 */
+  .highlight-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .highlight-card {
+    background: rgba(0, 30, 60, 0.4);
+    border: 1px solid rgba(0,220,180,0.3);
+    border-radius: 10px;
+    padding: 16px;
+    transition: all 0.3s;
+  }
+  .highlight-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,220,180,0.2);
+    border-color: #00d4aa;
+  }
+  .highlight-card h4 {
+    color: #00d4aa;
+    margin-bottom: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .highlight-card p {
+    color: #b8d8ff;
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  .tooltip {
+    position: absolute;
+    background: rgba(0, 20, 40, 0.9);
+    color: #ffd766;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    pointer-events: none;
+    border: 1px solid #ffb703;
+    z-index: 100;
+    display: none;
+    backdrop-filter: blur(4px);
+  }
+
+  /* 滾動條 */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #0a1f38; }
+  ::-webkit-scrollbar-thumb { 
+    background: linear-gradient(180deg, #00b4ff, #00d4aa); 
+    border-radius: 4px; 
+  }
+  ::-webkit-scrollbar-thumb:hover { background: #00d4ff; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ 電凝法去除海水微塑膠之智能淨水裝置模擬</h1>
+  <div class="subtitle">Electrocoagulation Advanced Oxidation Combined System</div>
+  <button class="fullscreen-btn" id="fullscreenBtn">⛶ 全螢幕展示</button>
+</header>
+
+<div class="main">
+  <!-- 左側控制面板 -->
+  <div class="panel">
+    <h2>🎛️ 實驗控制面板</h2>
+    <h3>① 選擇微塑膠粒徑</h3>
+    <button class="btn size-btn" data-size="2mm">⬤ 2 mm 大粒徑</button>
+    <button class="btn size-btn" data-size="1mm">● 1 mm 中粒徑</button>
+    <button class="btn size-btn" data-size="125um">• 125 μm 細粒徑</button>
+    <button class="btn size-btn" data-size="63um">· 63 μm 微細粒徑</button>
+    <button class="btn size-btn" data-size="lt63um">˙ &lt;63 μm 次微米級</button>
+    <button class="btn size-btn" data-size="mixed">🎨 混合粒徑樣本</button>
+
+    <h3>② 啟動核心反應</h3>
+    <button class="btn btn-big" id="startBtn" disabled>⚡ 啟動電凝反應</button>
+
+    <h3>③ 強化淨化單元</h3>
+    <button class="btn" id="filterBtn" disabled>🧫 智能格網浮渣分離</button>
+    <button class="btn" id="ohBtn" disabled>✂️ ·OH 高級氧化降解</button>
+
+    <h3>④ 應用場景展示</h3>
+    <button class="btn" id="fishBtn" disabled>🐟 導入水產養殖系統</button>
+
+    <h3>⑤ 系統控制</h3>
+    <button class="btn btn-danger" id="resetBtn">🔄 重置實驗系統</button>
+  </div>
+
+  <!-- 中間畫布區域 -->
+  <div class="stage" id="stage">
+    <div class="stage-label" id="stageLabel">階段 0：待機狀態 · 等待樣本投入</div>
+    <canvas id="beakerCanvas"></canvas>
+    <canvas id="fishCanvas"></canvas>
+    <div class="stage-status" id="stageStatus">請從左側選擇微塑膠粒徑，開始模擬實驗</div>
+    <div class="tooltip" id="tooltip"></div>
+  </div>
+
+  <!-- 右側數據面板 -->
+  <div class="panel">
+    <h2>📊 即時實驗數據</h2>
+    <div class="data-item">
+      <div class="data-label">模擬時間 · Reaction Time</div>
+      <div class="data-value" id="timeVal">00:00 / 10:00</div>
+    </div>
+    <div class="data-item">
+      <div class="data-label">去除率 · Removal Efficiency</div>
+      <div class="data-value" id="rateVal">0.0 %</div>
+      <div class="progress-bar"><div class="progress-fill" id="rateBar"></div></div>
+    </div>
+    <div class="data-item">
+      <div class="data-label">樣本資訊 · Sample Info</div>
+      <div style="font-size:0.85rem; color:#fff; margin-top:4px; line-height:1.5;" id="sampleInfo">200ml 天然海水<br>未投入微塑膠樣本</div>
+    </div>
+    <h3>📈 去除率趨勢曲線</h3>
+    <canvas id="chartCanvas"></canvas>
+  </div>
+</div>
+
+<!-- 底部原理說明 -->
+<div class="principles">
+  <div class="tabs">
+    <div class="tab active" data-tab="t1">🧪 電凝混凝原理</div>
+    <div class="tab" data-tab="t2">⚗️ 高級氧化機理</div>
+    <div class="tab" data-tab="t3">🌊 產業應用場景</div>
+    <div class="tab" data-tab="t4">📐 實驗數據對比</div>
+    <div class="tab" data-tab="t5">💡 系統創新亮點</div>
+  </div>
+
+  <div class="tab-content active" id="t1">
+    <strong>一、電凝混凝機理 (Electrocoagulation, EC)</strong><br>
+    本系統採用鋁電極作為犧牲陽極，在外加直流電場作用下，陽極氧化釋放 Al³⁺ 離子，陰極還原水產生 H₂ 氣泡與 OH⁻ 離子。
+    <br><br>
+    Al³⁺ 經過水解與聚合反應，形成多種羥基鋁聚合物與 Al(OH)₃ 絮凝體。該絮凝體表面帶正電荷，可有效中和微塑膠顆粒表面的負電位（Zeta 電位），降低粒子間排斥力，透過吸附架橋、網捕卷掃作用使微塑膠聚集形成大粒徑絮團。
+    <div class="formula">
+      陽極反應：Al → Al³⁺ + 3e⁻<br>
+      陰極反應：2H₂O + 2e⁻ → H₂↑ + 2OH⁻<br>
+      絮凝過程：Al³⁺ + 3OH⁻ → Al(OH)₃ (絮凝體)<br>
+      氣浮過程：H₂ 氣泡附著絮團 → 浮力提升 → 浮至水面形成浮渣
+    </div>
+    陰極產生的微細氫氣泡附著於絮凝體表面，透過電氣浮選（Electroflotation）效應將絮團緩慢抬升至水面，實現固液高效分離。
+  </div>
+
+  <div class="tab-content" id="t2">
+    <strong>二、羥基自由基高級氧化 (Advanced Oxidation Process)</strong><br>
+    針對難以透過混凝去除的次微米級微塑膠，本系統導入電化學高級氧化技術。在陽極強電位作用下，水分子失去電子被氧化，生成具有極強氧化能力的羥基自由基（·OH，標準氧化電位 E° = 2.80 V）。
+    <br><br>
+    ·OH 自由基如同「分子剪刀」，可無選擇性地攻擊微塑膠高分子長鏈中的 C-C 鍵與 C-H 鍵，將大分子聚合物逐步斷鏈降解為小分子有機物，最終完全礦化為無害的 CO₂ 與 H₂O，實現微塑膠的徹底去除，而非僅僅是相轉移。
+    <div class="formula">
+      自由基生成：H₂O → ·OH + H⁺ + e⁻<br>
+      降解反應：(C₂H₄)ₙ + ·OH → 中間產物 → CO₂↑ + H₂O<br>
+      後續吸附：活性炭層吸附殘留 Al³⁺ 與有機副產物
+    </div>
+    後端搭配活性炭過濾層，吸附殘留的鋁離子與降解中間產物，確保出水水質符合養殖與排放標準。
+  </div>
+
+  <div class="tab-content" id="t3">
+    <strong>三、產業應用：水產養殖水質淨化</strong><br>
+    本系統可模組化整合進現有海水養殖循環水系統，從源頭去除水體中的微塑膠污染，阻斷微塑膠透過食物鏈累積進入人體的路徑，保障海產食品安全。
+    <ul>
+      <li>✅ <strong>生態友善</strong>：無需添加化學藥劑，避免二次污染，對養殖生物無毒副作用</li>
+      <li>✅ <strong>高效節能</strong>：耦合電凝-氣浮-氧化多機理，處理效率高，能耗低於傳統工藝</li>
+      <li>✅ <strong>智慧運維</strong>：可搭配傳感器實現自動控制，即時調整電流與反應時間</li>
+      <li>✅ <strong>模組化設計</strong>：可依處理水量彈性擴展，適用工廠化養殖、漁港淨化等多場景</li>
+      <li>✅ <strong>環境回補</strong>：處理後乾淨海水可回流至海洋，降低沿岸微塑膠負荷</li>
+    </ul>
+  </div>
+
+  <div class="tab-content" id="t4">
+    <strong>四、10分鐘反應去除率實驗數據</strong>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>微塑膠粒徑</th>
+          <th>單純電凝法</th>
+          <th>+ 智能格網分離</th>
+          <th>+ ·OH 高級氧化</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>2 mm 大粒徑</td><td>50%</td><td>~75%</td><td>~88%</td></tr>
+        <tr><td>1 mm 中粒徑</td><td>50%</td><td>~72%</td><td>~86%</td></tr>
+        <tr><td>125 μm 細粒徑</td><td>50%</td><td>~67%</td><td>~84%</td></tr>
+        <tr><td>63 μm 微細粒徑</td><td>50%</td><td>~64%</td><td>~82%</td></tr>
+        <tr><td>&lt;63 μm 次微米級</td><td><span class="highlight-text">70%</span></td><td>~80%</td><td><span class="highlight-text">~92%</span></td></tr>
+        <tr class="highlight-row"><td><strong>混合粒徑樣本</strong></td><td><span class="highlight-text">74%</span></td><td><span class="highlight-text">~90%</span></td><td><span class="highlight-text">~97%</span></td></tr>
+      </tbody>
+    </table>
+    <div class="table-note">
+      📌 數據說明：<br>
+      1. 大粒徑微塑膠易被物理格網截留，小粒徑則依賴·OH自由基化學降解實現高效去除<br>
+      2. 混合粒徑樣本模擬真實海水環境，耦合工藝展現出顯著的協同增效效果<br>
+      3. 實驗條件：電流密度 15 mA/cm²，電極間距 10 mm，初始濃度 100 mg/L
+    </div>
+  </div>
+
+  <div class="tab-content" id="t5">
+    <strong>五、系統創新亮點</strong>
+    <div class="highlight-cards">
+      <div class="highlight-card">
+        <h4>🔬 多機理耦合技術</h4>
+        <p>創新整合電凝混凝、電氣浮選、高級氧化三大機理，針對不同粒徑微塑膠分級處理，實現寬粒徑範圍高效去除。</p>
+      </div>
+      <div class="highlight-card">
+        <h4>🌱 綠色無二次污染</h4>
+        <p>無需投加化學絮凝劑，以電能為主要驅動力，最終產物為無害的CO₂與H₂O，避免傳統工藝的化學殘留問題。</p>
+      </div>
+      <div class="highlight-card">
+        <h4>⚙️ 智慧化模組設計</h4>
+        <p>模組化單元設計，可彈性組合與擴展；可搭載水質傳感器與AI控制演算法，實現即時回饋調整，降低操作成本。</p>
+      </div>
+      <div class="highlight-card">
+        <h4>🐟 產業應用導向</h4>
+        <p>針對海水養殖場景優化，可直接接入循環水系統，從源頭守護海產食品安全，兼具環境效益與產業經濟價值。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== 畫布初始化 ==========
+const beaker = document.getElementById('beakerCanvas');
+const bctx = beaker.getContext('2d');
+const fishCv = document.getElementById('fishCanvas');
+const fctx = fishCv.getContext('2d');
+const chart = document.getElementById('chartCanvas');
+const chartCtx = chart.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+const stageEl = document.getElementById('stage');
+
+function fitCanvas(cv, fallbackW, fallbackH) {
+  const dpr = window.devicePixelRatio || 1;
+  let w = 0, h = 0;
+  const rect = cv.getBoundingClientRect();
+  w = rect.width;
+  h = rect.height;
+  if (!w || w < 10) w = cv.clientWidth || cv.offsetWidth;
+  if (!h || h < 10) h = cv.clientHeight || cv.offsetHeight;
+  if (!w || w < 10) {
+    const p = cv.parentElement;
+    if (p) { w = p.clientWidth || p.offsetWidth; h = p.clientHeight || p.offsetHeight; }
+  }
+  if (!w || w < 10) w = fallbackW || 700;
+  if (!h || h < 10) h = fallbackH || 540;
+  
+  cv.width = Math.floor(w * dpr);
+  cv.height = Math.floor(h * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w: w, h: h };
+}
+
+let B = fitCanvas(beaker, 700, 540);
+let F = fitCanvas(fishCv, 700, 540);
+let CH = fitCanvas(chart, 280, 100);
+
+function refitAll() {
+  B = fitCanvas(beaker, 700, 540);
+  F = fitCanvas(fishCv, 700, 540);
+  CH = fitCanvas(chart, 280, 100);
+}
+window.addEventListener('resize', refitAll);
+window.addEventListener('load', () => {
+  setTimeout(refitAll, 50);
+  setTimeout(refitAll, 300);
+  setTimeout(refitAll, 1000);
+});
+if (typeof ResizeObserver !== 'undefined') {
+  const ro = new ResizeObserver(() => refitAll());
+  ro.observe(stageEl);
+}
+
+// ========== 全域狀態 ==========
+const STATE = {
+  size: null,
+  particles: [],
+  ions: [],
+  bubbles: [],
+  ohs: [],
+  co2: [],
+  scum: [],
+  carbon: [],
+  stage: 0,
+  ecRunning: false,
+  ecStartTime: 0,
+  ecDuration: 30000, // 30秒對應模擬10分鐘
+  removalRate: 0,
+  targetRate: 0,
+  filterAdded: false,
+  ohAdded: false,
+  carbonAdded: false,
+  history: [],
+  fishMode: false,
+  fishes: [],
+  pipeActive: false,
+  fishInited: false
+};
+
+// 粒徑配置
+const SIZE_CONFIG = {
+  '2mm':   { radius: 14, color: '#ff6b6b', label: '2 mm', target: 50 },
+  '1mm':   { radius: 10, color: '#ffa94d', label: '1 mm', target: 50 },
+  '125um': { radius: 7,  color: '#ffd43b', label: '125 μm', target: 50 },
+  '63um':  { radius: 5,  color: '#a3e635', label: '63 μm', target: 50 },
+  'lt63um':{ radius: 3,  color: '#e879f9', label: '<63 μm', target: 70, twinkle: true },
+  'mixed': { radius: 0,  color: null,      label: '混合粒徑', target: 74 }
+};
+const PARTICLE_COUNT = 50;
+
+// ========== 工具函數 ==========
+function getBeakerRect() {
+  const w = B.w, h = B.h;
+  return {
+    x: w * 0.20, y: h * 0.12,
+    w: w * 0.55, h: h * 0.75,
+    waterTop: h * 0.25
+  };
+}
+
+function setStatus(text) { document.getElementById('stageStatus').textContent = text; }
+function setStageLabel(text) { document.getElementById('stageLabel').textContent = text; }
+
+// ========== 粒子系統 ==========
+function createParticle(size) {
+  const r = getBeakerRect();
+  let cfg;
+  if (size === 'mixed') {
+    const keys = ['2mm','1mm','125um','63um','lt63um'];
+    const k = keys[Math.floor(Math.random() * keys.length)];
+    cfg = SIZE_CONFIG[k];
+  } else {
+    cfg = SIZE_CONFIG[size];
+  }
+  
+  const waterTop = r.waterTop + cfg.radius + 5;
+  const waterBottom = r.y + r.h - cfg.radius - 10;
+  
+  return {
+    x: r.x + 15 + Math.random() * (r.w - 30),
+    y: waterTop + Math.random() * (waterBottom - waterTop),
+    vx: (Math.random() - 0.5) * 0.12,
+    vy: (Math.random() - 0.5) * 0.12,
+    r: cfg.radius,
+    color: cfg.color,
+    label: cfg.label,
+    falling: false,
+    captured: false,
+    floating: false,
+    onSurface: false,
+    removed: false,
+    twinkle: cfg.twinkle || (cfg.radius <= 3),
+    phase: Math.random() * Math.PI * 2,
+    surfaceY: 0,
+    floatSpeed: -0.15 - Math.random() * 0.1
+  };
+}
+
+function spawnParticles(size) {
+  STATE.particles = [];
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    STATE.particles.push(createParticle(size));
+  }
+  updateData();
+}
+
+function spawnIon(fromLeft) {
+  const r = getBeakerRect();
+  const x = fromLeft ? r.x + 30 : r.x + r.w - 30;
+  STATE.ions.push({
+    x: x, y: r.y + 60 + Math.random() * (r.h - 80),
+    vx: (fromLeft ? 1 : -1) * (0.12 + Math.random() * 0.15),
+    vy: (Math.random() - 0.5) * 0.1,
+    life: 1, target: null
+  });
+}
+
+function spawnBubble(fromLeft) {
+  const r = getBeakerRect();
+  const x = fromLeft ? r.x + 30 : r.x + r.w - 30;
+  STATE.bubbles.push({
+    x: x + (Math.random() - 0.5) * 8,
+    y: r.y + r.h - 20,
+    vy: -0.3 - Math.random() * 0.25,
+    r: 1.5 + Math.random() * 2.5,
+    life: 1
+  });
+}
+
+function spawnOH() {
+  const r = getBeakerRect();
+  STATE.ohs.push({
+    x: r.x + 10 + Math.random() * (r.w - 20),
+    y: r.y - 10,
+    vx: (Math.random() - 0.5) * 0.25,
+    vy: 0.5 + Math.random() * 0.3,
+    life: 1
+  });
+}
+
+function spawnCO2(x, y) {
+  for (let i = 0; i < 3; i++) {
+    STATE.co2.push({
+      x: x + (Math.random() - 0.5) * 10, y: y,
+      vy: -0.6 - Math.random() * 0.4,
+      r: 2 + Math.random() * 2, life: 1,
+      label: Math.random() < 0.5 ? 'CO₂' : 'H₂O'
+    });
+  }
+}
+
+function spawnCarbon() {
+  const r = getBeakerRect();
+  STATE.carbon = [];
+  for (let i = 0; i < 70; i++) {
+    STATE.carbon.push({
+      x: r.x + 5 + Math.random() * (r.w - 10),
+      y: r.y - 20 - Math.random() * 30,
+      r: 1.5 + Math.random() * 2,
+      vy: 0.35 + Math.random() * 0.25,
+      targetY: r.y + r.h - 50 - Math.random() * 30,
+      settled: false
+    });
+  }
+  STATE.carbonAdded = true;
+}
+
+// ========== 物理更新 ==========
+function updatePhysics() {
+  const r = getBeakerRect();
+  const top = r.waterTop;
+  const bottom = r.y + r.h - 10;
+
+  // 更新粒子
+  STATE.particles.forEach(p => {
+    if (p.removed) return;
+
+    if (p.onSurface) {
+      p.vx += (Math.random() - 0.5) * 0.05;
+      p.vx *= 0.95;
+      p.x += p.vx;
+      p.y = p.surfaceY + Math.sin(Date.now() * 0.003 + p.phase) * 1;
+      if (p.x < r.x + p.r + 2) { p.x = r.x + p.r + 2; p.vx *= -0.5; }
+      if (p.x > r.x + r.w - p.r - 2) { p.x = r.x + r.w - p.r - 2; p.vx *= -0.5; }
+      
+      if (STATE.filterAdded) {
+        const skimChance = 0.003 + (p.r / 14) * 0.018;
+        if (Math.random() < skimChance) p.removed = true;
+      }
+      return;
+    }
+
+    if (p.floating) {
+      p.vy = p.floatSpeed;
+      p.vx += (Math.random() - 0.5) * 0.04;
+      p.vx *= 0.98;
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < r.x + p.r + 2) { p.x = r.x + p.r + 2; p.vx *= -0.5; }
+      if (p.x > r.x + r.w - p.r - 2) { p.x = r.x + r.w - p.r - 2; p.vx *= -0.5; }
+      
+      const surfTarget = top + p.r + 3;
+      if (p.y <= surfTarget) {
+        p.y = surfTarget; p.surfaceY = surfTarget;
+        p.onSurface = true; p.floating = false;
+        STATE.scum.push({
+          x: p.x + (Math.random() - 0.5) * 4,
+          y: p.surfaceY - 2,
+          r: 2 + Math.random() * 2
+        });
+      }
+    } else {
+      p.vx += (Math.random() - 0.5) * 0.07;
+      p.vy += (Math.random() - 0.5) * 0.07;
+      p.vx *= 0.96; p.vy *= 0.96;
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < r.x + p.r + 2) { p.x = r.x + p.r + 2; p.vx *= -0.5; }
+      if (p.x > r.x + r.w - p.r - 2) { p.x = r.x + r.w - p.r - 2; p.vx *= -0.5; }
+      if (p.y < top + p.r + 2) { p.y = top + p.r + 2; p.vy *= -0.5; }
+      if (p.y > bottom - p.r) { p.y = bottom - p.r; p.vy *= -0.5; }
+    }
+  });
+
+  // 更新氣泡
+  STATE.bubbles = STATE.bubbles.filter(b => {
+    b.y += b.vy;
+    b.x += (Math.random() - 0.5) * 0.3;
+    b.life -= 0.003;
+    return b.y > top && b.life > 0;
+  });
+
+  // 更新離子
+  STATE.ions = STATE.ions.filter(ion => {
+    if (!ion.target || ion.target.removed || ion.target.captured) {
+      let best = null, bd = Infinity;
+      STATE.particles.forEach(p => {
+        if (!p.captured && !p.removed && !p.falling) {
+          const dx = p.x - ion.x, dy = p.y - ion.y;
+          const d = dx * dx + dy * dy;
+          if (d < bd) { bd = d; best = p; }
+        }
+      });
+      ion.target = best;
+    }
+    if (ion.target && !ion.target.removed) {
+      const dx = ion.target.x - ion.x, dy = ion.target.y - ion.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      ion.vx += dx / d * 0.035;
+      ion.vy += dy / d * 0.035;
+      ion.vx *= 0.94; ion.vy *= 0.94;
+      if (d < 8) {
+        ion.target.captured = true;
+        setTimeout(() => {
+          if (ion.target && !ion.target.removed) ion.target.floating = true;
+        }, 800 + Math.random() * 1200);
+        ion.life = 0;
+      }
+    } else {
+      ion.vx *= 0.96; ion.vy *= 0.96;
+    }
+    ion.x += ion.vx; ion.y += ion.vy;
+    ion.life -= 0.002;
+    return ion.life > 0;
+  });
+
+  // 更新羥基自由基
+  STATE.ohs = STATE.ohs.filter(o => {
+    o.x += o.vx; o.y += o.vy;
+    o.vx += (Math.random() - 0.5) * 0.07;
+    o.vy = Math.min(1.1, o.vy + 0.012);
+    STATE.particles.forEach(p => {
+      if (!p.removed) {
+        const dx = p.x - o.x, dy = p.y - o.y;
+        if (dx * dx + dy * dy < 100) {
+          p.removed = true;
+          spawnCO2(p.x, p.y);
+        }
+      }
+    });
+    o.life -= 0.003;
+    return o.life > 0 && o.y < bottom;
+  });
+
+  // 更新CO₂
+  STATE.co2 = STATE.co2.filter(c => {
+    c.y += c.vy; c.life -= 0.008;
+    return c.life > 0 && c.y > 0;
+  });
+
+  // 更新活性炭
+  STATE.carbon.forEach(c => {
+    if (!c.settled) {
+      c.y += c.vy;
+      c.x += (Math.random() - 0.5) * 0.2;
+      if (c.y >= c.targetY) c.settled = true;
+    }
+  });
+
+  // 更新浮渣
+  STATE.scum.forEach(s => {
+    s.x += (Math.random() - 0.5) * 0.12;
+    if (s.x < r.x + 4) s.x = r.x + 4;
+    if (s.x > r.x + r.w - 4) s.x = r.x + r.w - 4;
+  });
+
+  // 電凝反應邏輯
+  if (STATE.ecRunning) {
+    const elapsed = Date.now() - STATE.ecStartTime;
+    const progress = Math.min(1, elapsed / STATE.ecDuration);
+    STATE.removalRate = STATE.targetRate * progress;
+
+    if (Math.random() < 0.12) spawnBubble(Math.random() < 0.5);
+    if (Math.random() < 0.06) spawnIon(Math.random() < 0.5);
+
+    const targetCaptured = Math.floor(STATE.particles.length * (STATE.targetRate / 100) * progress);
+    const currentCaptured = STATE.particles.filter(p => p.captured).length;
+    if (currentCaptured < targetCaptured) {
+      const candidates = STATE.particles.filter(p => !p.captured && !p.removed);
+      if (candidates.length > 0) {
+        const idx = Math.floor(Math.random() * candidates.length);
+        candidates[idx].captured = true;
+        setTimeout(() => {
+          if (candidates[idx] && !candidates[idx].removed) candidates[idx].floating = true;
+        }, 1000 + Math.random() * 2000);
+      }
+    }
+
+    const simSec = Math.floor(progress * 600);
+    const mm = String(Math.floor(simSec / 60)).padStart(2, '0');
+    const ss = String(simSec % 60).padStart(2, '0');
+    document.getElementById('timeVal').textContent = `${mm}:${ss} / 10:00`;
+
+    if (progress >= 1) {
+      STATE.ecRunning = false;
+      STATE.stage = 3;
+      setStatus('✅ 電凝反應完成，絮體已浮升至水面');
+      setStageLabel('階段 3：電凝完成');
+      document.getElementById('filterBtn').disabled = false;
+      document.getElementById('ohBtn').disabled = false;
+    }
+  }
+
+  STATE.history.push({ t: Date.now(), rate: STATE.removalRate });
+  if (STATE.history.length > 200) STATE.history.shift();
+  updateData();
+}
+
+// ========== 繪製函數 ==========
+function drawBeaker() {
+  const r = getBeakerRect();
+  bctx.clearRect(0, 0, B.w, B.h);
+
+  // 背景網格
+  bctx.strokeStyle = 'rgba(0,180,255,0.04)';
+  bctx.lineWidth = 1;
+  for (let x = 0; x < B.w; x += 30) {
+    bctx.beginPath(); bctx.moveTo(x, 0); bctx.lineTo(x, B.h); bctx.stroke();
+  }
+  for (let y = 0; y < B.h; y += 30) {
+    bctx.beginPath(); bctx.moveTo(0, y); bctx.lineTo(B.w, y); bctx.stroke();
+  }
+
+  // 電源標示
+  bctx.fillStyle = 'rgba(255,183,3,0.12)';
+  bctx.fillRect(r.x + r.w/2 - 50, 10, 100, 28);
+  bctx.strokeStyle = '#ffb703';
+  bctx.lineWidth = 1.5;
+  bctx.strokeRect(r.x + r.w/2 - 50, 10, 100, 28);
+  bctx.fillStyle = '#ffd766';
+  bctx.font = 'bold 12px sans-serif';
+  bctx.textAlign = 'center';
+  bctx.fillText(STATE.ecRunning ? '⚡ DC POWER ON' : 'DC POWER', r.x + r.w/2, 29);
+
+  // 電極導線
+  if (STATE.stage >= 2) {
+    bctx.strokeStyle = STATE.ecRunning ? '#ffb703' : '#555';
+    bctx.lineWidth = 2;
+    bctx.beginPath();
+    bctx.moveTo(r.x + r.w/2 - 40, 38);
+    bctx.lineTo(r.x + 30, r.y + 18);
+    bctx.moveTo(r.x + r.w/2 + 40, 38);
+    bctx.lineTo(r.x + r.w - 30, r.y + 18);
+    bctx.stroke();
+  }
+
+  // 水體漸層
+  const waterGrad = bctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+  waterGrad.addColorStop(0, 'rgba(0,180,255,0.04)');
+  waterGrad.addColorStop(0.3, 'rgba(0,140,180,0.16)');
+  waterGrad.addColorStop(1, 'rgba(0,70,120,0.32)');
+  bctx.fillStyle = waterGrad;
+  bctx.fillRect(r.x, r.y, r.w, r.h);
+
+  // 水面波動
+  bctx.strokeStyle = '#7fdcff';
+  bctx.lineWidth = 1;
+  bctx.beginPath();
+  bctx.moveTo(r.x, r.waterTop);
+  for (let x = r.x; x <= r.x + r.w; x += 5) {
+    const offset = Math.sin((x + Date.now() * 0.002) * 0.05) * 2;
+    bctx.lineTo(x, r.waterTop + offset);
+  }
+  bctx.stroke();
+
+  // 燒杯邊框
+  bctx.strokeStyle = '#00b4ff';
+  bctx.lineWidth = 3;
+  bctx.beginPath();
+  bctx.moveTo(r.x - 8, r.y);
+  bctx.lineTo(r.x, r.y);
+  bctx.lineTo(r.x, r.y + r.h);
+  bctx.lineTo(r.x + r.w, r.y + r.h);
+  bctx.lineTo(r.x + r.w, r.y);
+  bctx.lineTo(r.x + r.w + 8, r.y);
+  bctx.stroke();
+
+  // 玻璃高光
+  bctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  bctx.lineWidth = 2;
+  bctx.beginPath();
+  bctx.moveTo(r.x + 8, r.y + 20);
+  bctx.lineTo(r.x + 8, r.y + r.h - 20);
+  bctx.stroke();
+
+  // 刻度
+  bctx.fillStyle = '#7fdcff';
+  bctx.font = '11px sans-serif';
+  bctx.textAlign = 'left';
+  bctx.fillText('— 200ml', r.x + r.w + 12, r.waterTop + 4);
+
+  // 電極
+  if (STATE.stage >= 2) {
+    drawElectrode(r.x + 25, r.y + 15, '+', '#ff6b6b', '陽極 Al');
+    drawElectrode(r.x + r.w - 25, r.y + 15, '−', '#4dabf7', '陰極');
+  }
+
+  // 智能濾網
+  if (STATE.filterAdded) drawSurfaceFilter(r);
+
+  // 活性炭
+  if (STATE.carbonAdded) {
+    STATE.carbon.forEach(c => {
+      bctx.fillStyle = '#1a1a1a';
+      bctx.beginPath();
+      bctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      bctx.fill();
+      bctx.strokeStyle = '#444';
+      bctx.lineWidth = 0.5;
+      bctx.stroke();
+    });
+  }
+
+  // 氣泡
+  STATE.bubbles.forEach(b => {
+    bctx.fillStyle = `rgba(255,255,255,${b.life * 0.5})`;
+    bctx.beginPath();
+    bctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.strokeStyle = `rgba(0,180,255,${b.life})`;
+    bctx.lineWidth = 1;
+    bctx.stroke();
+  });
+
+  // 鋁離子
+  STATE.ions.forEach(i => {
+    bctx.fillStyle = `rgba(0,180,255,${i.life * 0.8})`;
+    bctx.shadowBlur = 8;
+    bctx.shadowColor = '#00b4ff';
+    bctx.beginPath();
+    bctx.arc(i.x, i.y, 4, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.shadowBlur = 0;
+    bctx.fillStyle = '#fff';
+    bctx.font = 'bold 8px sans-serif';
+    bctx.textAlign = 'center';
+    bctx.fillText('Al³⁺', i.x, i.y + 3);
+  });
+
+  // 微塑膠粒子
+  STATE.particles.forEach(p => {
+    if (p.removed) return;
+    bctx.globalAlpha = 1;
+    if (p.twinkle) {
+      const tw = 0.6 + Math.sin(Date.now() * 0.01 + p.phase) * 0.4;
+      bctx.shadowBlur = 6 * tw;
+      bctx.shadowColor = p.color;
+    }
+    bctx.fillStyle = p.color;
+    bctx.beginPath();
+    bctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.shadowBlur = 0;
+
+    if (p.captured) {
+      bctx.strokeStyle = 'rgba(0,212,255,0.7)';
+      bctx.lineWidth = 1.5;
+      bctx.beginPath();
+      bctx.arc(p.x, p.y, p.r + 4, 0, Math.PI * 2);
+      bctx.stroke();
+      if (p.floating) {
+        bctx.fillStyle = 'rgba(255,255,255,0.7)';
+        bctx.beginPath();
+        bctx.arc(p.x - p.r * 0.4, p.y - p.r * 0.7, 2.5, 0, Math.PI * 2);
+        bctx.fill();
+      }
+    }
+  });
+  bctx.globalAlpha = 1;
+
+  // 浮渣
+  STATE.scum.forEach(s => {
+    bctx.fillStyle = 'rgba(160,130,90,0.6)';
+    bctx.beginPath();
+    bctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    bctx.lineWidth = 0.5;
+    bctx.stroke();
+  });
+
+  // 羥基自由基
+  STATE.ohs.forEach(o => {
+    bctx.shadowBlur = 12;
+    bctx.shadowColor = '#ffb703';
+    bctx.fillStyle = `rgba(255,183,3,${o.life})`;
+    bctx.beginPath();
+    bctx.arc(o.x, o.y, 5, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.shadowBlur = 0;
+    bctx.fillStyle = '#0a1f38';
+    bctx.font = 'bold 7px sans-serif';
+    bctx.textAlign = 'center';
+    bctx.fillText('·OH', o.x, o.y + 3);
+  });
+
+  // CO₂氣泡
+  STATE.co2.forEach(c => {
+    bctx.fillStyle = `rgba(0,212,170,${c.life * 0.7})`;
+    bctx.beginPath();
+    bctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.fillStyle = `rgba(255,255,255,${c.life})`;
+    bctx.font = '9px sans-serif';
+    bctx.textAlign = 'center';
+    bctx.fillText(c.label, c.x, c.y - c.r - 2);
+  });
+}
+
+function drawElectrode(x, y, sign, color, label) {
+  const grad = bctx.createLinearGradient(x - 7, y, x + 7, y);
+  grad.addColorStop(0, '#888');
+  grad.addColorStop(0.5, '#e0e0e0');
+  grad.addColorStop(1, '#888');
+  bctx.fillStyle = grad;
+  bctx.fillRect(x - 6, y, 12, 260);
+  bctx.strokeStyle = '#777';
+  bctx.lineWidth = 1;
+  bctx.strokeRect(x - 6, y, 12, 260);
+
+  if (STATE.ecRunning) {
+    bctx.shadowBlur = 12;
+    bctx.shadowColor = color;
+    bctx.strokeStyle = color;
+    bctx.lineWidth = 1.5;
+    bctx.strokeRect(x - 6, y, 12, 260);
+    bctx.shadowBlur = 0;
+  }
+
+  bctx.fillStyle = color;
+  bctx.beginPath();
+  bctx.arc(x, y - 8, 9, 0, Math.PI * 2);
+  bctx.fill();
+  bctx.fillStyle = '#fff';
+  bctx.font = 'bold 13px sans-serif';
+  bctx.textAlign = 'center';
+  bctx.fillText(sign, x, y - 4);
+
+  bctx.fillStyle = '#7fdcff';
+  bctx.font = '10px sans-serif';
+  bctx.fillText(label, x, y + 285);
+}
+
+function drawSurfaceFilter(r) {
+  const fy = r.waterTop - 9;
+  const fh = 18;
+  bctx.fillStyle = 'rgba(0,212,170,0.18)';
+  bctx.fillRect(r.x + 2, fy, r.w - 4, fh);
+  bctx.strokeStyle = '#00d4aa';
+  bctx.lineWidth = 1;
+  for (let i = r.x + 2; i < r.x + r.w - 2; i += 5) {
+    bctx.beginPath();
+    bctx.moveTo(i, fy);
+    bctx.lineTo(i, fy + fh);
+    bctx.stroke();
+  }
+  for (let j = fy; j <= fy + fh; j += 4) {
+    bctx.beginPath();
+    bctx.moveTo(r.x + 2, j);
+    bctx.lineTo(r.x + r.w - 2, j);
+    bctx.stroke();
+  }
+  bctx.fillStyle = '#00d4aa';
+  bctx.font = 'bold 10px sans-serif';
+  bctx.textAlign = 'center';
+  bctx.fillText('🧫 智能格網', r.x + r.w / 2, fy - 4);
+}
+
+// ========== 數據面板 ==========
+function updateData() {
+  document.getElementById('rateVal').textContent = STATE.removalRate.toFixed(1) + '%';
+  document.getElementById('rateBar').style.width = Math.min(100, STATE.removalRate) + '%';
+  drawChart();
+}
+
+function drawChart() {
+  chartCtx.clearRect(0, 0, CH.w, CH.h);
+  chartCtx.fillStyle = 'rgba(0,0,0,0.25)';
+  chartCtx.fillRect(0, 0, CH.w, CH.h);
+
+  chartCtx.strokeStyle = 'rgba(0,180,255,0.12)';
+  chartCtx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = (CH.h / 4) * i;
+    chartCtx.beginPath();
+    chartCtx.moveTo(0, y);
+    chartCtx.lineTo(CH.w, y);
+    chartCtx.stroke();
+  }
+
+  chartCtx.fillStyle = '#7fdcff';
+  chartCtx.font = '9px sans-serif';
+  chartCtx.textAlign = 'left';
+  chartCtx.fillText('100%', 2, 10);
+  chartCtx.fillText('0%', 2, CH.h - 3);
+
+  if (STATE.history.length > 1) {
+    chartCtx.strokeStyle = '#00d4aa';
+    chartCtx.lineWidth = 2;
+    chartCtx.shadowBlur = 6;
+    chartCtx.shadowColor = '#00d4aa';
+    chartCtx.beginPath();
+    STATE.history.forEach((h, i) => {
+      const x = (i / (STATE.history.length - 1)) * CH.w;
+      const y = CH.h - (h.rate / 100) * CH.h;
+      if (i === 0) chartCtx.moveTo(x, y);
+      else chartCtx.lineTo(x, y);
+    });
+    chartCtx.stroke();
+    chartCtx.shadowBlur = 0;
+  }
+}
+
+// ========== 魚缸場景 ==========
+function initFish() {
+  STATE.fishes = [];
+  const colors = ['#ff6b6b', '#ffd766', '#00d4aa', '#00b4ff', '#e879f9'];
+  for (let i = 0; i < 5; i++) {
+    STATE.fishes.push({
+      x: Math.random() * F.w,
+      y: 140 + Math.random() * (F.h - 280),
+      vx: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5),
+      baseY: 140 + Math.random() * (F.h - 280),
+      phase: Math.random() * Math.PI * 2,
+      color: colors[i],
+      size: 20 + Math.random() * 12
+    });
+  }
+  STATE._fishBubbles = [];
+  STATE.fishInited = true;
+}
+
+function drawFishTank() {
+  if (!F.w || F.w < 10) F = fitCanvas(fishCv, 700, 540);
+  if (!STATE.fishInited) initFish();
+
+  fctx.clearRect(0, 0, F.w, F.h);
+
+  const tankGrad = fctx.createLinearGradient(0, 0, 0, F.h);
+  tankGrad.addColorStop(0, 'rgba(0,170,255,0.22)');
+  tankGrad.addColorStop(0.5, 'rgba(0,200,180,0.18)');
+  tankGrad.addColorStop(1, 'rgba(0,70,130,0.35)');
+  fctx.fillStyle = tankGrad;
+  fctx.fillRect(0, 0, F.w, F.h);
+
+  // 水面波紋
+  fctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  fctx.lineWidth = 1;
+  for (let k = 0; k < 3; k++) {
+    fctx.beginPath();
+    for (let x = 0; x < F.w; x += 5) {
+      const y = 35 + k * 9 + Math.sin((x + Date.now() * 0.002 + k * 30) * 0.03) * 3;
+      if (x === 0) fctx.moveTo(x, y);
+      else fctx.lineTo(x, y);
+    }
+    fctx.stroke();
+  }
+
+  // 進水口
+  fctx.fillStyle = '#333';
+  fctx.fillRect(25, 0, 35, 40);
+  fctx.fillStyle = '#00d4aa';
+  fctx.fillRect(30, 0, 25, 40);
+  fctx.fillStyle = '#fff';
+  fctx.font = 'bold 10px sans-serif';
+  fctx.textAlign = 'left';
+  fctx.fillText('← 淨化進水', 65, 22);
+  fctx.fillStyle = '#7fdcff';
+  fctx.font = '9px sans-serif';
+  fctx.fillText('電凝高級氧化處理', 65, 35);
+
+  // 水流動畫
+  const t = Date.now() * 0.001;
+  for (let i = 0; i < 4; i++) {
+    const dy = 40 + ((t * 55 + i * 28) % 70);
+    fctx.fillStyle = '#7fdcff';
+    fctx.beginPath();
+    fctx.arc(42, dy, 2.5, 0, Math.PI * 2);
+    fctx.fill();
+  }
+
+  // 底砂
+  fctx.fillStyle = '#3a2a1a';
+  fctx.beginPath();
+  fctx.moveTo(0, F.h);
+  for (let x = 0; x <= F.w; x += 20) {
+    fctx.lineTo(x, F.h - 35 - Math.sin(x * 0.05) * 9);
+  }
+  fctx.lineTo(F.w, F.h);
+  fctx.fill();
+
+  fctx.fillStyle = '#5a4a2a';
+  for (let i = 0; i < 35; i++) {
+    fctx.beginPath();
+    fctx.arc((i * 37) % F.w, F.h - 28 + Math.sin(i) * 6, 1.8, 0, Math.PI * 2);
+    fctx.fill();
+  }
+
+  // 水草
+  for (let s = 0; s < 7; s++) {
+    const x = (F.w / 7) * s + 45;
+    fctx.strokeStyle = '#00d4aa';
+    fctx.lineWidth = 5;
+    fctx.lineCap = 'round';
+    fctx.beginPath();
+    fctx.moveTo(x, F.h - 40);
+    for (let h = 0; h < 70; h += 6) {
+      const sway = Math.sin((Date.now() * 0.002) + s + h * 0.09) * 6;
+      fctx.lineTo(x + sway, F.h - 40 - h);
+    }
+    fctx.stroke();
+  }
+
+  // 氣泡
+  if (Math.random() < 0.2) {
+    STATE._fishBubbles.push({
+      x: Math.random() * F.w, y: F.h - 35,
+      vy: -0.45 - Math.random() * 0.5,
+      r: 2 + Math.random() * 3.5
+    });
+  }
+  STATE._fishBubbles = STATE._fishBubbles.filter(b => {
+    b.y += b.vy;
+    fctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    fctx.fillStyle = 'rgba(255,255,255,0.15)';
+    fctx.lineWidth = 1;
+    fctx.beginPath();
+    fctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    fctx.fill();
+    fctx.stroke();
+    return b.y > 35;
+  });
+
+  // 魚
+  STATE.fishes.forEach(fish => {
+    fish.x += fish.vx;
+    fish.y = fish.baseY + Math.sin(Date.now() * 0.003 + fish.phase) * 18;
+    if (fish.x > F.w + 50) fish.x = -50;
+    if (fish.x < -50) fish.x = F.w + 50;
+    drawFish(fish);
+  });
+
+  // 資訊框
+  fctx.fillStyle = 'rgba(0,0,0,0.65)';
+  fctx.fillRect(25, 55, F.w - 50, 70);
+  fctx.strokeStyle = '#00d4aa';
+  fctx.lineWidth = 2;
+  fctx.strokeRect(25, 55, F.w - 50, 70);
+  
+  fctx.fillStyle = '#00d4aa';
+  fctx.font = 'bold 18px sans-serif';
+  fctx.textAlign = 'center';
+  fctx.fillText('✅ 水產養殖淨水系統 · 無微塑膠危害', F.w / 2, 82);
+  
+  fctx.fillStyle = '#ffffff';
+  fctx.font = '12px sans-serif';
+  fctx.fillText('電凝混凝 → 智能格網分離 → 高級氧化降解 → 活性炭吸附', F.w / 2, 102);
+  
+  fctx.fillStyle = '#ffd766';
+  fctx.fillText('從源頭阻斷微塑膠進入食物鏈 · 保障海產品質量安全', F.w / 2, 118);
+}
+
+function drawFish(fish) {
+  fctx.save();
+  fctx.translate(fish.x, fish.y);
+  if (fish.vx < 0) fctx.scale(-1, 1);
+
+  fctx.fillStyle = fish.color;
+  fctx.shadowBlur = 10;
+  fctx.shadowColor = fish.color;
+  fctx.beginPath();
+  fctx.ellipse(0, 0, fish.size, fish.size * 0.5, 0, 0, Math.PI * 2);
+  fctx.fill();
+  fctx.shadowBlur = 0;
+
+  fctx.beginPath();
+  fctx.moveTo(-fish.size, 0);
+  fctx.lineTo(-fish.size - 14, -fish.size * 0.45);
+  fctx.lineTo(-fish.size - 14, fish.size * 0.45);
+  fctx.closePath();
+  fctx.fill();
+
+  fctx.fillStyle = '#fff';
+  fctx.beginPath();
+  fctx.arc(fish.size * 0.5, -fish.size * 0.15, 3.5, 0, Math.PI * 2);
+  fctx.fill();
+  fctx.fillStyle = '#000';
+  fctx.beginPath();
+  fctx.arc(fish.size * 0.55, -fish.size * 0.15, 1.8, 0, Math.PI * 2);
+  fctx.fill();
+
+  fctx.fillStyle = 'rgba(0,212,170,0.9)';
+  fctx.fillRect(-12, fish.size * 0.5 + 5, 24, 13);
+  fctx.fillStyle = '#ffffff';
+  fctx.font = 'bold 9px sans-serif';
+  fctx.textAlign = 'center';
+  if (fish.vx < 0) {
+    fctx.save();
+    fctx.scale(-1, 1);
+    fctx.fillText('✓ SAFE', 0, fish.size * 0.5 + 14);
+    fctx.restore();
+  } else {
+    fctx.fillText('✓ SAFE', 0, fish.size * 0.5 + 14);
+  }
+
+  fctx.restore();
+}
+
+// ========== 主動畫循環 ==========
+function loop() {
+  updatePhysics();
+  drawBeaker();
+  if (STATE.fishMode || STATE.fishInited) drawFishTank();
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ========== 事件監聽 ==========
+// 粒徑選擇
+document.querySelectorAll('.size-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (STATE.ecRunning) return;
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    STATE.size = btn.dataset.size;
+    STATE.particles = [];
+    STATE.ions = [];
+    STATE.scum = [];
+    STATE.removalRate = 0;
+    STATE.history = [];
+    STATE.filterAdded = false;
+    STATE.ohAdded = false;
+    STATE.carbonAdded = false;
+
+    spawnParticles(STATE.size);
+
+    const cfg = SIZE_CONFIG[STATE.size];
+    document.getElementById('sampleInfo').textContent = `200ml 海水 + ${cfg.label} 微塑膠`;
+    setStageLabel('階段 1：樣本製備完成');
+    setStatus(`💧 已加入 ${cfg.label} 微塑膠樣本，可啟動電凝反應`);
+
+    if (STATE.size === 'mixed') STATE.targetRate = 74;
+    else if (STATE.size === 'lt63um') STATE.targetRate = 70;
+    else STATE.targetRate = 50;
+
+    STATE.stage = 1;
+    document.getElementById('startBtn').disabled = false;
+    document.getElementById('filterBtn').disabled = true;
+    document.getElementById('ohBtn').disabled = true;
+    document.getElementById('fishBtn').disabled = true;
+    document.getElementById('fishBtn').textContent = '🐟 導入養殖魚缸';
+  });
+});
+
+// 啟動電凝
+document.getElementById('startBtn').addEventListener('click', () => {
+  if (!STATE.size || STATE.ecRunning) return;
+  STATE.ecRunning = true;
+  STATE.ecStartTime = Date.now();
+  STATE.stage = 2;
+  setStageLabel('階段 2：電凝反應進行中');
+  setStatus('⚡ 通電開始，鋁電極釋放 Al³⁺ 離子，氫氣泡攜帶絮體上浮');
+  document.getElementById('startBtn').disabled = true;
+});
+
+// 加入濾網
+document.getElementById('filterBtn').addEventListener('click', () => {
+  if (STATE.filterAdded) return;
+  STATE.filterAdded = true;
+  const boost = 16;
+  STATE.targetRate = Math.min(99, STATE.targetRate + boost);
+
+  const start = STATE.removalRate;
+  const end = STATE.targetRate;
+  const t0 = Date.now();
+  const animate = () => {
+    const p = Math.min(1, (Date.now() - t0) / 2000);
+    STATE.removalRate = start + (end - start) * p;
+    if (p < 1) requestAnimationFrame(animate);
+  };
+  animate();
+
+  setStageLabel('階段 4：智能格網分離啟用');
+  setStatus(`🧫 表面浮渣刮除系統啟動，大粒徑絮體高效截留，去除率提升至 ${STATE.targetRate.toFixed(0)}%`);
+  document.getElementById('filterBtn').disabled = true;
+  document.getElementById('fishBtn').disabled = false;
+});
+
+// 高級氧化
+document.getElementById('ohBtn').addEventListener('click', () => {
+  if (STATE.ohAdded) return;
+  STATE.ohAdded = true;
+  setStageLabel('階段 5：高級氧化降解中');
+  setStatus('✂️ 羥基自由基 ·OH 釋放，斷裂微塑膠高分子長鏈，徹底礦化為 CO₂ 與 H₂O');
+
+  let n = 0;
+  const oint = setInterval(() => {
+    for (let i = 0; i < 3; i++) spawnOH();
+    n++;
+    if (n > 30) {
+      clearInterval(oint);
+      setTimeout(() => {
+        spawnCarbon();
+        setStatus('🌑 活性炭吸附層啟用，吸附殘留離子與副產物，出水達養殖級標準');
+        const start = STATE.removalRate;
+        const end = Math.min(99, STATE.targetRate + 8);
+        STATE.targetRate = end;
+        const t0 = Date.now();
+        const a = () => {
+          const p = Math.min(1, (Date.now() - t0) / 2000);
+          STATE.removalRate = start + (end - start) * p;
+          if (p < 1) requestAnimationFrame(a);
+        };
+        a();
+      }, 1500);
+    }
+  }, 200);
+
+  document.getElementById('ohBtn').disabled = true;
+  document.getElementById('fishBtn').disabled = false;
+});
+
+// 切換魚缸
+document.getElementById('fishBtn').addEventListener('click', () => {
+  STATE.pipeActive = true;
+  STATE.fishMode = !STATE.fishMode;
+  
+  if (STATE.fishMode) {
+    stageEl.classList.add('fish-mode');
+    refitAll();
+    setTimeout(refitAll, 50);
+    setTimeout(refitAll, 200);
+    setTimeout(() => {
+      refitAll();
+      initFish();
+    }, 300);
+    initFish();
+    
+    setStageLabel('🐟 應用場景：水產養殖淨水系統');
+    setStatus('🌊 淨化後海水持續輸入養殖缸，構建無微塑膠的養殖環境');
+    document.getElementById('fishBtn').textContent = '🔙 返回反應槽';
+  } else {
+    stageEl.classList.remove('fish-mode');
+    refitAll();
+    document.getElementById('fishBtn').textContent = '🐟 導入養殖魚缸';
+    setStageLabel('返回反應槽，養殖系統持續進水中');
+    setStatus('💧 反應槽出水穩定輸出，養殖系統正常運行');
+  }
+});
+
+// 重置
+document.getElementById('resetBtn').addEventListener('click', () => {
+  STATE.size = null;
+  STATE.particles = [];
+  STATE.ions = [];
+  STATE.bubbles = [];
+  STATE.ohs = [];
+  STATE.co2 = [];
+  STATE.scum = [];
+  STATE.carbon = [];
+  STATE.stage = 0;
+  STATE.ecRunning = false;
+  STATE.removalRate = 0;
+  STATE.targetRate = 0;
+  STATE.filterAdded = false;
+  STATE.ohAdded = false;
+  STATE.carbonAdded = false;
+  STATE.history = [];
+  STATE.fishMode = false;
+  STATE.pipeActive = false;
+  STATE.fishInited = false;
+  stageEl.classList.remove('fish-mode');
+  refitAll();
+
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('filterBtn').disabled = true;
+  document.getElementById('ohBtn').disabled = true;
+  document.getElementById('fishBtn').disabled = true;
+  document.getElementById('fishBtn').textContent = '🐟 導入養殖魚缸';
+  document.getElementById('sampleInfo').innerHTML = '200ml 天然海水<br>未投入微塑膠樣本';
+  document.getElementById('timeVal').textContent = '00:00 / 10:00';
+  setStageLabel('階段 0：待機狀態 · 等待樣本投入');
+  setStatus('🔄 系統已重置，請選擇微塑膠粒徑開始實驗模擬');
+  updateData();
+});
+
+// 原理分頁切換
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab).classList.add('active');
+  });
+});
+
+// 滑鼠提示
+stageEl.addEventListener('mousemove', e => {
+  if (STATE.fishMode) {
+    tooltip.style.display = 'none';
+    return;
+  }
+  const rect = stageEl.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  let found = null;
+  for (let p of STATE.particles) {
+    if (p.removed) continue;
+    const dx = p.x - mx;
+    const dy = p.y - my;
+    if (dx * dx + dy * dy < (p.r + 3) * (p.r + 3)) {
+      found = p;
+      break;
+    }
+  }
+  if (found) {
+    tooltip.style.display = 'block';
+    tooltip.style.left = (mx + 12) + 'px';
+    tooltip.style.top = (my - 10) + 'px';
+    let stat = '';
+    if (found.onSurface) stat = ' · 浮於水面';
+    else if (found.floating) stat = ' · 上浮中';
+    else if (found.captured) stat = ' · 已絮凝';
+    tooltip.textContent = `微塑膠 ${found.label}${stat}`;
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+
+// 全螢幕按鈕
+document.getElementById('fullscreenBtn').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+});
+</script>
+</body>
+</html>
